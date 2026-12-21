@@ -17,8 +17,8 @@ android {
         applicationId = "com.bzlzhh.plugin.ngg"
         minSdk = 26
         targetSdk = 34
-        versionCode = 45
-        versionName = "Release 0.4.5"
+        versionCode = 46
+        versionName = "Release 0.4.6"
 
         manifestPlaceholders["des"] = "Krypton Wrapper (OpenGL 3.1+)"
         manifestPlaceholders["renderer"] = "NGGL4ES:libng_gl4es.so:libEGL.so"
