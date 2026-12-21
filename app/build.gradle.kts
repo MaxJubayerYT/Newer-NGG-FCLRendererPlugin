@@ -50,9 +50,23 @@ android {
         buildConfigField("boolean", "useANGLE", "false")
     }
 
+    val keystorePath = System.getenv("KEYSTORE_FILE")
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
         configureEach {
             resValue("string", "app_name", "Krypton Wrapper")

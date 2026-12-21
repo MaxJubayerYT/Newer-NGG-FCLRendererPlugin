@@ -19,3 +19,6 @@ local.properties
 /app/NO-ANGLE
 /NGG/.cxx
 /NGG/build
+*.jks
+*.p12
+*.keystore
