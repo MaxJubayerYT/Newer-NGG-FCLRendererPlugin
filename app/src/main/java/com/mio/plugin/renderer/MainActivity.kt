@@ -41,7 +41,7 @@ class MainActivity : Activity() {
     private val REQUEST_CODE_PERMISSION = 0x00099
     private val REQUEST_CODE = 12
 
-    private var ANGLESwitcher: MaterialSwitch? = null
+    private lateinit var optionsBox: LinearLayout
     
     private val client = OkHttpClient()
     private var isMarkdownVisible = false
@@ -49,12 +49,6 @@ class MainActivity : Activity() {
     private var markdownViewAnimFinished = true
     
     private var hasAllFilesPermission = false
-        set(value) {
-            if (ANGLESwitcher != null) {
-                // ANGLESwitcher!!.isEnabled = value
-            }
-            field = value
-        }
     private var isNoticedAllFilesPermissionMissing = true
 
     fun Int.dpToPx(): Int =
@@ -113,51 +107,7 @@ class MainActivity : Activity() {
             }
         }
 
-        val horizontalInnerLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        val settingText1 = MaterialTextView(this).apply {
-            text = "禁用 ANGLE"
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-            gravity = Gravity.CENTER
-        }
-
-        val settingText2 = MaterialTextView(this).apply {
-            text = "启用 ANGLE"
-            paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-            gravity = Gravity.CENTER
-        }
-
-        ANGLESwitcher = MaterialSwitch(this).apply {
-            isChecked = false
-            isEnabled = false
-            // isEnabled = hasAllFilesPermission
-            // setOnCheckedChangeListener { _, _ ->
-            //     NGGConfigEditor.configSetInt("enableANGLE", if (isChecked) 1 else 0)
-            //     NGGConfigEditor.configSaveToFile()
-            //     refreshConfig()
-            // }
-        }
-
-        horizontalInnerLayout.addView(settingText1.apply { setPadding(0,0,8.dpToPx(),0) })
-        horizontalInnerLayout.addView(ANGLESwitcher?.apply { setPadding(8.dpToPx(),0,8.dpToPx(),0) })
-        horizontalInnerLayout.addView(settingText2.apply { setPadding(8.dpToPx(),0,0,0) })
-
-        val angleDisabledHint = MaterialTextView(this).apply {
-            text = "ANGLE 在当前版本被禁用，后续可能修复 (x7)"
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 8.dpToPx()
-            }
-        }
+        optionsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val divider2 = MaterialDivider(this).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -170,7 +120,7 @@ class MainActivity : Activity() {
         }
 
         val goToWebsiteButton = MaterialButton(this).apply {
-            text = "跳转至官网"
+            text = "Open website"
             setOnClickListener {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(websiteUrl))
                 startActivity(intent)
@@ -183,11 +133,11 @@ class MainActivity : Activity() {
         }
 
         val shareLogButton = MaterialButton(this).apply {
-            text = "分享日志文件"
+            text = "Share log file"
             setOnClickListener {
                 val logFile = File(NGGConfigEditor.LOG_FILE_PATH)
                 if (!logFile.exists()) {
-                    Toast.makeText(context, "日志文件不存在！", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Log file not found!", Toast.LENGTH_SHORT).show()
                 } else {
                     try {
                         val fileUri = FileProvider.getUriForFile(
@@ -200,10 +150,10 @@ class MainActivity : Activity() {
                             putExtra(Intent.EXTRA_STREAM, fileUri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        startActivity(Intent.createChooser(shareIntent, "分享日志文件"))
+                        startActivity(Intent.createChooser(shareIntent, "Share log file"))
                     } catch (e: Exception) {
                         e.printStackTrace()
-                        Toast.makeText(context, "分享日志文件失败！", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Failed to share the log file!", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -215,16 +165,16 @@ class MainActivity : Activity() {
         }
 
         val showReadmeButton = MaterialButton(this).apply {
-            text = "查看 README.md"
+            text = "Show README.md"
             setOnClickListener {
                 if (markdownViewAnimFinished) {
                     markdownViewAnimFinished = false
                     isMarkdownVisible = !isMarkdownVisible
                     if (isMarkdownVisible) {
-                        text = "隐藏 README.md"
+                        text = "Hide README.md"
                         fetchMarkdown(layout)
                     } else {
-                        text = "查看 README.md"
+                        text = "Show README.md"
                         markdownView?.let { hideMarkdownWithAnimation(it, layout) }
                     }
                 }
@@ -241,8 +191,7 @@ class MainActivity : Activity() {
             addView(releaseTextView)
             addView(byTextView)
             addView(divider)
-            addView(horizontalInnerLayout)
-            addView(angleDisabledHint)
+            addView(optionsBox)
             addView(divider2)
             addView(goToWebsiteButton.apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -271,19 +220,19 @@ class MainActivity : Activity() {
                 hasAllFilesPermission = true
             } else {
                 MaterialAlertDialogBuilder(this)
-                    .setTitle("权限请求")
-                    .setMessage("程序需要获取访问所有文件权限才能正常使用 Krypton Wrapper 设置功能。是否授予？")
-                    .setPositiveButton("是") { _: DialogInterface?, _: Int ->
+                    .setTitle("Permission needed")
+                    .setMessage("Krypton Wrapper needs access to all files to save its settings. Allow it?")
+                    .setPositiveButton("Yes") { _: DialogInterface?, _: Int ->
                         val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
                         intent.data = Uri.parse("package:" + this.packageName)
                         startActivityForResult(intent, REQUEST_CODE)
                         isNoticedAllFilesPermissionMissing = false
                     }
-                    .setNegativeButton("否") { _: DialogInterface?, _: Int ->
+                    .setNegativeButton("No") { _: DialogInterface?, _: Int ->
                         isNoticedAllFilesPermissionMissing = true
                         Toast.makeText(
                             this,
-                            "拒绝授权将导致设置功能无法正常工作",
+                            "Settings will not work without file access",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -308,11 +257,11 @@ class MainActivity : Activity() {
             if (ContextCompat.checkSelfPermission(
                     this,
                     Manifest.permission.WRITE_EXTERNAL_STORAGE
-                ) != PackageManager.PERMISSION_GRANTED
+                ) == PackageManager.PERMISSION_GRANTED
             ) {
                 hasAllFilesPermission = true
             } else {
-                Toast.makeText(this, "拒绝授权将导致设置功能无法正常工作", Toast.LENGTH_SHORT)
+                Toast.makeText(this, "Settings will not work without file access", Toast.LENGTH_SHORT)
                     .show()
                 hasAllFilesPermission = false
             }
@@ -330,13 +279,13 @@ class MainActivity : Activity() {
     private fun checkVulkanSupportability(context: Context) {
         if (!isVulkanSupported(context)) {
             AlertDialog.Builder(context)
-                .setTitle("警告")
-                .setMessage("检测到设备不支持 Vulkan! 这意味着此设备无法使用带有 ANGLE 的 Krypton Wrapper!\n\n您应当前往官网，下载\"NO-ANGLE\"版本。")
-                .setPositiveButton("前往官网") { _: DialogInterface?, _: Int ->
+                .setTitle("Warning")
+                .setMessage("This device does not support Vulkan, so it cannot use Krypton Wrapper with ANGLE.\n\nPlease download the \"NO-ANGLE\" version from the website.")
+                .setPositiveButton("Open website") { _: DialogInterface?, _: Int ->
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(websiteUrl))
                     startActivity(intent)
                 }
-                .setNegativeButton("继续使用此版本") { _: DialogInterface?, _: Int ->  }
+                .setNegativeButton("Keep this version") { _: DialogInterface?, _: Int ->  }
                 .setOnKeyListener { _, keyCode, _ ->
                     keyCode == KeyEvent.KEYCODE_BACK
                 }
@@ -562,7 +511,7 @@ class MainActivity : Activity() {
                 isNoticedAllFilesPermissionMissing = false
             } else {
                 if (!isNoticedAllFilesPermissionMissing)
-                    Toast.makeText(this, "拒绝授权将导致设置功能无法正常工作", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Settings will not work without file access", Toast.LENGTH_SHORT).show()
                 isNoticedAllFilesPermissionMissing = true
                 hasAllFilesPermission = false
             }
@@ -571,19 +520,7 @@ class MainActivity : Activity() {
     }
     
     private fun refreshConfig() {
-        if(hasAllFilesPermission) {
-            NGGConfigEditor.configRefresh()
-            var changed = false
-            // val ANGLE = NGGConfigEditor.configGetInt("enableANGLE")
-            // ANGLESwitcher?.isChecked = ANGLE == 1
-
-            // if (ANGLE != 0 && ANGLE != 1) {
-            //     changed = true
-            //     NGGConfigEditor.configSetInt("enableANGLE", 1)
-            // }
-            // if (changed) {
-            //     NGGConfigEditor.configSaveToFile()
-            // }
-        }
+        if (hasAllFilesPermission) NGGConfigEditor.configRefresh()
+        fillOptions(optionsBox, hasAllFilesPermission)
     }
 }
