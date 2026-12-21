@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'me.wood.krypton_wrapper'
+    namespace 'com.maxjubayeryt.krypton_wrapper'
     compileSdk 35
 
     defaultConfig {
