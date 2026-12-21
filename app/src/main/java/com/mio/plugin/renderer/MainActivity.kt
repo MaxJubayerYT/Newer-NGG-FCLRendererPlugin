@@ -35,8 +35,8 @@ import android.graphics.drawable.GradientDrawable
 import androidx.core.graphics.ColorUtils
 
 class MainActivity : Activity() {
-    private val websiteUrl = "https://ng-gl4es.bzlzhh.top"
-    private val markdownFileUrl = "https://raw.githubusercontent.com/BZLZHH/NG-GL4ES/main/README.md"
+    private val websiteUrl = "https://github.com/TeamPojavLauncher/NG-GL4ES"
+    private val markdownFileUrl = "https://raw.githubusercontent.com/TeamPojavLauncher/NG-GL4ES/main/README.md"
     
     private val REQUEST_CODE_PERMISSION = 0x00099
     private val REQUEST_CODE = 12
