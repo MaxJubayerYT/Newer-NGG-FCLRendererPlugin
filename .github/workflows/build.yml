@@ -1,4 +1,4 @@
-name: Build APK
+name: Build
 
 on:
   push:
@@ -6,9 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,10 +32,38 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724" "cmake;3.22.1"
 
       - name: Build debug APK
-        run: bash ./gradlew assembleDebug --stacktrace
+        run: bash ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Build release APK
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          else
+            echo "::warning::No keystore secret, the release APK will be unsigned"
+          fi
+          bash ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Build AAR
+        run: |
+          bash ./gradlew :NGG:assembleRelease --stacktrace
+          mkdir -p out
+          cp NGG/build/outputs/aar/NGG-release.aar out/krypton_wrapper-release.aar
 
       - uses: actions/upload-artifact@v6
         with:
           name: KryptonWrapper-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: KryptonWrapper-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: krypton_wrapper-aar
+          path: out/krypton_wrapper-release.aar
           if-no-files-found: error

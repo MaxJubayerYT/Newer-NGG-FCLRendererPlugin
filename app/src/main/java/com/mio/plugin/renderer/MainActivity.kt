@@ -254,17 +254,7 @@ class MainActivity : Activity() {
                     REQUEST_CODE_PERMISSION
                 )
             }
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-                hasAllFilesPermission = true
-            } else {
-                Toast.makeText(this, "Settings will not work without file access", Toast.LENGTH_SHORT)
-                    .show()
-                hasAllFilesPermission = false
-            }
+            hasAllFilesPermission = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         }
 
     }
@@ -515,6 +505,8 @@ class MainActivity : Activity() {
                 isNoticedAllFilesPermissionMissing = true
                 hasAllFilesPermission = false
             }
+        } else {
+            hasAllFilesPermission = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         }
         refreshConfig()
     }
